@@ -1,0 +1,915 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>IdeaForge — Business Idea Generator</title>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700;800;900&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --forest:#2B5219;--forest-dark:#1E3A12;--forest-mid:#336120;
+  --lime:#7ABF3C;--lime-bg:#EEF7E5;--lime-dark:#5A9A28;
+  --white:#ffffff;--off-white:#F7FAF4;--muted:#6B7280;
+  --near-black:#1A1A1A;--border:#DDE8D0;--danger:#DC2626;
+  --warning:#D97706;--info:#2563EB;
+  --sidebar-w:240px;
+}
+body{font-family:'DM Sans',sans-serif;background:var(--off-white);color:var(--near-black);line-height:1.6;min-height:100vh;display:flex}
+
+/* SIDEBAR */
+.sidebar{width:var(--sidebar-w);background:var(--forest-dark);display:flex;flex-direction:column;position:fixed;top:0;left:0;height:100vh;z-index:50;overflow-y:auto}
+.sidebar-brand{padding:20px 20px 16px;border-bottom:1px solid rgba(255,255,255,0.1)}
+.brand-logo{display:flex;align-items:center;gap:10px;text-decoration:none}
+.brand-icon{width:36px;height:36px;background:var(--lime);border-radius:8px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.brand-icon svg{width:20px;height:20px}
+.brand-name{font-family:'Montserrat',sans-serif;font-size:17px;font-weight:900;color:var(--white)}
+.brand-sub{font-size:10px;color:rgba(255,255,255,0.5);letter-spacing:1.5px;text-transform:uppercase;font-family:'Montserrat',sans-serif}
+.sidebar-nav{padding:12px 0;flex:1}
+.nav-section{padding:8px 16px 4px;font-size:10px;color:rgba(255,255,255,0.35);text-transform:uppercase;letter-spacing:1.5px;font-weight:700}
+.nav-item{display:flex;align-items:center;gap:10px;padding:9px 16px;color:rgba(255,255,255,0.65);text-decoration:none;font-size:14px;font-weight:500;cursor:pointer;border:none;background:none;width:100%;text-align:left;transition:all 0.15s}
+.nav-item:hover,.nav-item.active{background:rgba(122,191,60,0.15);color:var(--white)}
+.nav-item.active{border-left:3px solid var(--lime);padding-left:13px}
+.nav-item svg{width:16px;height:16px;flex-shrink:0;opacity:0.7}
+.nav-item.active svg,.nav-item:hover svg{opacity:1}
+.sidebar-footer{padding:12px 16px;border-top:1px solid rgba(255,255,255,0.1)}
+.settings-btn{display:flex;align-items:center;gap:8px;color:rgba(255,255,255,0.5);font-size:13px;cursor:pointer;border:none;background:none;padding:6px 0;transition:color 0.15s}
+.settings-btn:hover{color:var(--white)}
+.api-status{display:inline-block;width:7px;height:7px;border-radius:50%;background:#EF4444;margin-left:auto}
+.api-status.connected{background:#22C55E}
+
+/* MAIN */
+.main{margin-left:var(--sidebar-w);flex:1;min-height:100vh;display:flex;flex-direction:column}
+.topbar{background:var(--white);border-bottom:1px solid var(--border);padding:16px 32px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:40}
+.topbar-title{font-family:'Montserrat',sans-serif;font-size:20px;font-weight:800;color:var(--near-black)}
+.topbar-actions{display:flex;gap:10px;align-items:center}
+.btn{padding:9px 20px;border-radius:6px;font-family:'DM Sans',sans-serif;font-size:14px;font-weight:600;cursor:pointer;border:none;transition:all 0.15s;display:inline-flex;align-items:center;gap:7px}
+.btn-primary{background:var(--forest);color:var(--white)}
+.btn-primary:hover{background:var(--forest-mid)}
+.btn-lime{background:var(--lime);color:var(--forest-dark)}
+.btn-lime:hover{background:var(--lime-dark);color:var(--white)}
+.btn-ghost{background:transparent;color:var(--muted);border:1px solid var(--border)}
+.btn-ghost:hover{border-color:var(--forest);color:var(--forest)}
+.btn-danger{background:var(--danger);color:var(--white)}
+.btn-sm{padding:6px 14px;font-size:13px}
+.btn svg{width:15px;height:15px}
+
+/* CONTENT */
+.content{padding:28px 32px;flex:1}
+.view{display:none}
+.view.active{display:block}
+
+/* DASHBOARD */
+.stats-row{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:28px}
+.stat-card{background:var(--white);border:1px solid var(--border);border-radius:10px;padding:20px 24px}
+.stat-num{font-family:'Montserrat',sans-serif;font-size:32px;font-weight:900;color:var(--forest)}
+.stat-label{font-size:13px;color:var(--muted);margin-top:2px}
+.section-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+.section-title{font-family:'Montserrat',sans-serif;font-size:16px;font-weight:800;color:var(--near-black)}
+
+/* CARDS */
+.cards-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px}
+.idea-card{background:var(--white);border:1px solid var(--border);border-radius:10px;padding:20px;cursor:pointer;transition:all 0.15s;position:relative}
+.idea-card:hover{border-color:var(--lime);box-shadow:0 4px 16px rgba(43,82,25,0.08)}
+.idea-card-tag{display:inline-block;background:var(--lime-bg);color:var(--forest);font-size:11px;font-weight:700;padding:3px 10px;border-radius:20px;letter-spacing:0.5px;margin-bottom:10px}
+.idea-card-title{font-family:'Montserrat',sans-serif;font-size:15px;font-weight:800;color:var(--near-black);margin-bottom:6px;line-height:1.3}
+.idea-card-desc{font-size:13px;color:var(--muted);line-height:1.5;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.idea-card-meta{display:flex;align-items:center;justify-content:space-between;margin-top:14px;padding-top:12px;border-top:1px solid var(--border)}
+.idea-card-date{font-size:11px;color:var(--muted)}
+.score-badge{font-size:12px;font-weight:700;padding:2px 10px;border-radius:20px}
+.score-high{background:#DCFCE7;color:#15803D}
+.score-mid{background:#FEF9C3;color:#A16207}
+.score-low{background:#FEE2E2;color:#B91C1C}
+.score-none{background:var(--lime-bg);color:var(--forest)}
+.empty-state{background:var(--white);border:2px dashed var(--border);border-radius:12px;padding:48px;text-align:center}
+.empty-state p{color:var(--muted);font-size:15px;margin-bottom:16px}
+
+/* PROBLEM CARDS */
+.problem-card{background:var(--white);border:1px solid var(--border);border-radius:10px;padding:20px;margin-bottom:14px}
+.problem-card-header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:8px}
+.problem-card-title{font-family:'Montserrat',sans-serif;font-size:14px;font-weight:800;color:var(--near-black)}
+.problem-context{display:inline-block;font-size:11px;font-weight:700;padding:2px 8px;border-radius:20px;margin-bottom:8px}
+.ctx-personal{background:#E0F2FE;color:#0369A1}
+.ctx-business{background:#F3E8FF;color:#7E22CE}
+.ctx-both{background:#FFEDD5;color:#C2410C}
+.problem-card-desc{font-size:13px;color:var(--muted);line-height:1.5}
+.problem-card-footer{display:flex;align-items:center;gap:10px;margin-top:12px}
+.idea-count{font-size:12px;color:var(--muted)}
+
+/* FORMS */
+.form-group{margin-bottom:20px}
+label{display:block;font-size:13px;font-weight:600;color:var(--near-black);margin-bottom:6px}
+.form-hint{font-size:12px;color:var(--muted);margin-bottom:6px}
+input[type=text],textarea,select{width:100%;padding:10px 14px;border:1px solid var(--border);border-radius:6px;font-family:'DM Sans',sans-serif;font-size:14px;color:var(--near-black);background:var(--white);outline:none;transition:border 0.15s}
+input[type=text]:focus,textarea:focus,select:focus{border-color:var(--forest)}
+textarea{resize:vertical;min-height:90px}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.form-card{background:var(--white);border:1px solid var(--border);border-radius:12px;padding:28px;max-width:680px}
+
+/* IDEA DETAIL */
+.detail-hero{background:var(--forest-dark);border-radius:12px;padding:28px 32px;margin-bottom:24px;color:var(--white)}
+.detail-tag{display:inline-block;background:rgba(122,191,60,0.2);color:#A8D96A;border:1px solid rgba(122,191,60,0.3);font-size:11px;font-weight:700;padding:3px 12px;border-radius:20px;letter-spacing:1px;text-transform:uppercase;margin-bottom:12px}
+.detail-title{font-family:'Montserrat',sans-serif;font-size:28px;font-weight:900;line-height:1.2;margin-bottom:10px}
+.detail-desc{font-size:15px;color:rgba(255,255,255,0.75);max-width:680px;line-height:1.6}
+.detail-meta{display:flex;gap:20px;margin-top:16px;flex-wrap:wrap}
+.detail-meta-item{display:flex;align-items:center;gap:6px;font-size:13px;color:rgba(255,255,255,0.6)}
+.detail-meta-item svg{width:14px;height:14px}
+.analysis-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px;margin-bottom:24px}
+.analysis-card{background:var(--white);border:1px solid var(--border);border-radius:10px;padding:20px}
+.analysis-card-title{font-family:'Montserrat',sans-serif;font-size:13px;font-weight:800;color:var(--forest);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:12px;display:flex;align-items:center;gap:7px}
+.analysis-card-title svg{width:15px;height:15px}
+.analysis-card p{font-size:14px;color:var(--near-black);line-height:1.6}
+.analysis-card ul{list-style:none;padding:0}
+.analysis-card ul li{font-size:14px;color:var(--near-black);padding:5px 0;border-bottom:1px solid var(--border);display:flex;align-items:flex-start;gap:8px}
+.analysis-card ul li:last-child{border-bottom:none}
+.analysis-card ul li::before{content:'';width:6px;height:6px;border-radius:50%;background:var(--lime);flex-shrink:0;margin-top:7px}
+.score-ring{display:flex;align-items:center;gap:14px;margin-bottom:14px}
+.score-circle{width:64px;height:64px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-direction:column;flex-shrink:0;border:3px solid}
+.score-circle .score-num{font-family:'Montserrat',sans-serif;font-size:22px;font-weight:900;line-height:1}
+.score-circle .score-max{font-size:10px;color:var(--muted)}
+.score-green{border-color:#22C55E;color:#15803D}
+.score-yellow{border-color:#F59E0B;color:#B45309}
+.score-red{border-color:#EF4444;color:#B91C1C}
+.competitor-item{background:var(--off-white);border-radius:8px;padding:12px 14px;margin-bottom:8px}
+.competitor-name{font-size:14px;font-weight:700;color:var(--near-black);margin-bottom:3px}
+.competitor-desc{font-size:13px;color:var(--muted);line-height:1.5}
+.competitor-edge{font-size:12px;color:var(--forest);font-weight:600;margin-top:4px}
+.notes-area{background:var(--white);border:1px solid var(--border);border-radius:10px;padding:20px;margin-bottom:24px}
+.notes-area textarea{min-height:100px;border:1px solid var(--border);border-radius:6px}
+.icp-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.icp-block{background:var(--off-white);border-radius:8px;padding:12px}
+.icp-block-title{font-size:11px;font-weight:700;color:var(--forest);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:6px}
+.icp-block p{font-size:13px;color:var(--near-black);line-height:1.5}
+
+/* MODAL */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:200;display:none;align-items:center;justify-content:center;padding:20px}
+.modal-overlay.open{display:flex}
+.modal{background:var(--white);border-radius:14px;padding:32px;width:100%;max-width:520px;max-height:90vh;overflow-y:auto;position:relative}
+.modal-title{font-family:'Montserrat',sans-serif;font-size:20px;font-weight:900;color:var(--near-black);margin-bottom:6px}
+.modal-sub{font-size:14px;color:var(--muted);margin-bottom:24px;line-height:1.5}
+.modal-close{position:absolute;top:16px;right:16px;background:none;border:none;cursor:pointer;color:var(--muted);padding:4px}
+.modal-close:hover{color:var(--near-black)}
+.modal-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:24px}
+
+/* GENERATING */
+.generating-container{text-align:center;padding:20px 0}
+.spinner{width:40px;height:40px;border:3px solid var(--border);border-top-color:var(--lime);border-radius:50%;animation:spin 0.8s linear infinite;margin:0 auto 16px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.generating-label{font-size:14px;color:var(--muted);animation:pulse 1.5s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:0.5}}
+
+/* IDEA LIST in generation */
+.gen-idea{background:var(--off-white);border:1px solid var(--border);border-radius:8px;padding:14px;margin-bottom:10px;cursor:pointer;transition:all 0.15s}
+.gen-idea:hover,.gen-idea.selected{border-color:var(--lime);background:var(--lime-bg)}
+.gen-idea-name{font-size:14px;font-weight:700;color:var(--near-black);margin-bottom:4px}
+.gen-idea-desc{font-size:13px;color:var(--muted);line-height:1.5}
+
+/* TAG PILLS */
+.tag-row{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:4px}
+.tag-pill{background:var(--lime-bg);color:var(--forest);font-size:11px;font-weight:700;padding:3px 10px;border-radius:20px}
+
+/* BACK BUTTON */
+.back-btn{display:inline-flex;align-items:center;gap:6px;color:var(--muted);font-size:13px;font-weight:600;cursor:pointer;border:none;background:none;padding:0;margin-bottom:20px;transition:color 0.15s}
+.back-btn:hover{color:var(--forest)}
+.back-btn svg{width:14px;height:14px}
+
+/* TABS */
+.tabs{display:flex;gap:0;border-bottom:2px solid var(--border);margin-bottom:24px}
+.tab-btn{padding:10px 20px;font-size:14px;font-weight:600;color:var(--muted);border:none;background:none;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-2px;transition:all 0.15s}
+.tab-btn.active{color:var(--forest);border-bottom-color:var(--lime)}
+.tab-btn:hover:not(.active){color:var(--near-black)}
+.tab-panel{display:none}
+.tab-panel.active{display:block}
+
+/* NO API warning */
+.api-warning{background:#FEF3C7;border:1px solid #FDE68A;border-radius:8px;padding:14px 18px;display:flex;gap:12px;align-items:flex-start;margin-bottom:20px}
+.api-warning svg{width:18px;height:18px;color:#D97706;flex-shrink:0;margin-top:1px}
+.api-warning p{font-size:13px;color:#92400E;line-height:1.5}
+.api-warning a{color:#B45309;font-weight:600;cursor:pointer}
+
+/* TOAST */
+.toast-container{position:fixed;bottom:20px;right:20px;z-index:300;display:flex;flex-direction:column;gap:8px}
+.toast{background:var(--near-black);color:var(--white);padding:12px 18px;border-radius:8px;font-size:13px;font-weight:500;display:flex;align-items:center;gap:8px;animation:slideUp 0.2s ease-out}
+.toast.success{background:#15803D}
+.toast.error{background:var(--danger)}
+@keyframes slideUp{from{transform:translateY(20px);opacity:0}to{transform:translateY(0);opacity:1}}
+
+/* RESPONSIVE */
+@media(max-width:768px){
+  .sidebar{transform:translateX(-100%);transition:transform 0.2s}
+  .sidebar.open{transform:translateX(0)}
+  .main{margin-left:0}
+  .form-row{grid-template-columns:1fr}
+  .stats-row{grid-template-columns:1fr}
+  .analysis-grid{grid-template-columns:1fr}
+  .icp-grid{grid-template-columns:1fr}
+  .content{padding:16px}
+  .topbar{padding:14px 16px}
+}
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-brand">
+    <a class="brand-logo" href="#">
+      <div class="brand-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#1E3A12" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/>
+        </svg>
+      </div>
+      <div>
+        <div class="brand-name">IdeaForge</div>
+        <div class="brand-sub">Business Lab</div>
+      </div>
+    </a>
+  </div>
+  <nav class="sidebar-nav">
+    <div class="nav-section">Overview</div>
+    <button class="nav-item active" onclick="showView('dashboard')" data-view="dashboard">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+      Dashboard
+    </button>
+    <div class="nav-section">Ideas</div>
+    <button class="nav-item" onclick="showView('ideas')" data-view="ideas">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+      All Ideas
+    </button>
+    <button class="nav-item" onclick="showView('problems')" data-view="problems">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+      Problem Log
+    </button>
+    <button class="nav-item" onclick="showView('new-problem')" data-view="new-problem">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+      Log a Problem
+    </button>
+  </nav>
+  <div class="sidebar-footer">
+    <button class="settings-btn" onclick="openSettings()">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      API Settings
+      <span class="api-status" id="api-status-dot"></span>
+    </button>
+  </div>
+</aside>
+
+<!-- MAIN -->
+<main class="main">
+  <div class="topbar">
+    <div style="display:flex;align-items:center;gap:12px">
+      <button onclick="document.getElementById('sidebar').classList.toggle('open')" style="display:none;background:none;border:none;cursor:pointer;padding:4px" id="menu-toggle">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+      </button>
+      <span class="topbar-title" id="topbar-title">Dashboard</span>
+    </div>
+    <div class="topbar-actions">
+      <button class="btn btn-lime" onclick="showView('new-problem')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        Log Problem
+      </button>
+    </div>
+  </div>
+  <div class="content">
+
+    <!-- DASHBOARD VIEW -->
+    <div class="view active" id="view-dashboard">
+      <div class="stats-row">
+        <div class="stat-card">
+          <div class="stat-num" id="stat-problems">0</div>
+          <div class="stat-label">Problems Logged</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-num" id="stat-ideas">0</div>
+          <div class="stat-label">Business Ideas</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-num" id="stat-analyzed">0</div>
+          <div class="stat-label">Fully Analyzed</div>
+        </div>
+      </div>
+      <div class="section-header">
+        <span class="section-title">Recent Ideas</span>
+        <button class="btn btn-ghost btn-sm" onclick="showView('ideas')">View All</button>
+      </div>
+      <div id="dashboard-ideas-list"></div>
+    </div>
+
+    <!-- ALL IDEAS VIEW -->
+    <div class="view" id="view-ideas">
+      <div id="ideas-list-container"></div>
+    </div>
+
+    <!-- PROBLEMS VIEW -->
+    <div class="view" id="view-problems">
+      <div class="section-header">
+        <span class="section-title">Problem Log</span>
+        <button class="btn btn-lime btn-sm" onclick="showView('new-problem')">+ New Problem</button>
+      </div>
+      <div id="problems-list"></div>
+    </div>
+
+    <!-- NEW PROBLEM VIEW -->
+    <div class="view" id="view-new-problem">
+      <div class="form-card">
+        <h2 style="font-family:'Montserrat',sans-serif;font-size:20px;font-weight:900;margin-bottom:6px">Log a Problem</h2>
+        <p style="font-size:14px;color:var(--muted);margin-bottom:24px">Describe a pain point you've noticed. Good ideas start with real problems.</p>
+        <div id="api-warn-problem"></div>
+        <div class="form-group">
+          <label>Problem Title <span style="color:var(--danger)">*</span></label>
+          <input type="text" id="prob-title" placeholder="e.g. Restaurants waste 30% of food daily"/>
+        </div>
+        <div class="form-group">
+          <label>Describe the Problem <span style="color:var(--danger)">*</span></label>
+          <div class="form-hint">Be specific. Who experiences this? How often? What's the impact?</div>
+          <textarea id="prob-desc" placeholder="e.g. I noticed local restaurants throw out massive amounts of unsold food every night. Staff spend time sorting and bagging waste. Owners hate the cost. Customers nearby go hungry. There's no easy way to connect surplus food with people who need it..."></textarea>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Context</label>
+            <select id="prob-context">
+              <option value="personal">Personal Life</option>
+              <option value="business">Business / Work</option>
+              <option value="both">Both</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Industry (optional)</label>
+            <input type="text" id="prob-industry" placeholder="e.g. Food, Healthcare, SaaS..."/>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Tags (comma-separated, optional)</label>
+          <input type="text" id="prob-tags" placeholder="e.g. sustainability, logistics, community"/>
+        </div>
+        <div style="display:flex;gap:10px;margin-top:8px">
+          <button class="btn btn-primary" onclick="saveAndGenerate()">Save &amp; Generate Ideas</button>
+          <button class="btn btn-ghost" onclick="saveProblemOnly()">Save Only</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- IDEA DETAIL VIEW -->
+    <div class="view" id="view-idea-detail">
+      <button class="back-btn" onclick="history.go(-1) || showView('ideas')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+        Back
+      </button>
+      <div id="idea-detail-content"></div>
+    </div>
+
+  </div>
+</main>
+
+<!-- TOAST CONTAINER -->
+<div class="toast-container" id="toast-container"></div>
+
+<!-- SETTINGS MODAL -->
+<div class="modal-overlay" id="modal-settings">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('modal-settings')">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+    </button>
+    <div class="modal-title">API Settings</div>
+    <div class="modal-sub">IdeaForge uses Claude AI to generate and analyze business ideas. Enter your Anthropic API key to enable AI features. Your key is stored only in your browser.</div>
+    <div class="form-group">
+      <label>Anthropic API Key</label>
+      <input type="text" id="api-key-input" placeholder="sk-ant-..." style="font-family:monospace;font-size:13px"/>
+    </div>
+    <p style="font-size:12px;color:var(--muted)">Get your key at <strong>console.anthropic.com</strong> → API Keys. The app uses Claude claude-sonnet-4-6.</p>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal('modal-settings')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveApiKey()">Save Key</button>
+    </div>
+  </div>
+</div>
+
+<!-- GENERATE IDEAS MODAL -->
+<div class="modal-overlay" id="modal-generate">
+  <div class="modal">
+    <div class="modal-title" id="gen-modal-title">Generating Ideas...</div>
+    <div class="modal-sub" id="gen-modal-sub">Claude is analyzing your problem and generating business ideas.</div>
+    <div id="gen-modal-body">
+      <div class="generating-container">
+        <div class="spinner"></div>
+        <div class="generating-label">Thinking of business opportunities...</div>
+      </div>
+    </div>
+    <div class="modal-actions" id="gen-modal-actions" style="display:none">
+      <button class="btn btn-ghost" onclick="closeModal('modal-generate')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveSelectedIdea()">Save Selected Idea</button>
+    </div>
+  </div>
+</div>
+
+<!-- ANALYZE MODAL -->
+<div class="modal-overlay" id="modal-analyze">
+  <div class="modal">
+    <div class="modal-title">Analyzing Idea...</div>
+    <div class="modal-sub">Running a full business analysis on your idea.</div>
+    <div class="generating-container">
+      <div class="spinner"></div>
+      <div class="generating-label" id="analyze-label">Building your analysis...</div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ─── DATA LAYER ───────────────────────────────────────────────────────────────
+const DB = {
+  get(key){try{return JSON.parse(localStorage.getItem('ideaforge_'+key)||'null')}catch{return null}},
+  set(key,val){localStorage.setItem('ideaforge_'+key,JSON.stringify(val))},
+  getProblems(){return this.get('problems')||[]},
+  saveProblems(p){this.set('problems',p)},
+  getIdeas(){return this.get('ideas')||[]},
+  saveIdeas(i){this.set('ideas',i)},
+  getApiKey(){return this.get('apikey')||''},
+  saveApiKey(k){this.set('apikey',k)},
+};
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2)}
+function fmt(d){return new Date(d).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})}
+
+// ─── NAVIGATION ───────────────────────────────────────────────────────────────
+const VIEW_TITLES = {
+  'dashboard':'Dashboard','ideas':'All Ideas','problems':'Problem Log',
+  'new-problem':'Log a Problem','idea-detail':'Idea Detail'
+};
+let _viewHistory = ['dashboard'];
+
+function showView(v){
+  document.querySelectorAll('.view').forEach(el=>el.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(el=>el.classList.remove('active'));
+  const el = document.getElementById('view-'+v);
+  if(el) el.classList.add('active');
+  const nav = document.querySelector(`[data-view="${v}"]`);
+  if(nav) nav.classList.add('active');
+  document.getElementById('topbar-title').textContent = VIEW_TITLES[v]||'';
+  _viewHistory.push(v);
+  if(v==='dashboard') renderDashboard();
+  if(v==='ideas') renderIdeas();
+  if(v==='problems') renderProblems();
+  if(v==='new-problem') initNewProblem();
+  window.scrollTo(0,0);
+}
+// Override back button
+Object.defineProperty(history,'go',{value:function(n){
+  if(n===-1 && _viewHistory.length>1){
+    _viewHistory.pop();
+    showView(_viewHistory[_viewHistory.length-1]);
+    return true;
+  }
+  return false;
+},writable:true});
+
+// ─── DASHBOARD ────────────────────────────────────────────────────────────────
+function renderDashboard(){
+  const problems = DB.getProblems();
+  const ideas = DB.getIdeas();
+  const analyzed = ideas.filter(i=>i.analysis&&i.analysis.viabilityScore).length;
+  document.getElementById('stat-problems').textContent = problems.length;
+  document.getElementById('stat-ideas').textContent = ideas.length;
+  document.getElementById('stat-analyzed').textContent = analyzed;
+  const recent = [...ideas].sort((a,b)=>b.createdAt-a.createdAt).slice(0,6);
+  const container = document.getElementById('dashboard-ideas-list');
+  if(recent.length===0){
+    container.innerHTML = `<div class="empty-state"><p>No ideas yet. Start by logging a problem you've noticed.</p><button class="btn btn-lime" onclick="showView('new-problem')">Log Your First Problem</button></div>`;
+  } else {
+    container.innerHTML = `<div class="cards-grid">${recent.map(ideaCard).join('')}</div>`;
+  }
+}
+
+// ─── IDEAS LIST ───────────────────────────────────────────────────────────────
+function renderIdeas(){
+  const ideas = DB.getIdeas();
+  const container = document.getElementById('ideas-list-container');
+  if(ideas.length===0){
+    container.innerHTML = `<div class="section-header"><span class="section-title">All Ideas</span></div><div class="empty-state"><p>No ideas saved yet.</p><button class="btn btn-lime" onclick="showView('new-problem')">Log a Problem to Generate Ideas</button></div>`;
+    return;
+  }
+  const sorted = [...ideas].sort((a,b)=>b.createdAt-a.createdAt);
+  container.innerHTML = `<div class="section-header"><span class="section-title">All Ideas (${ideas.length})</span></div><div class="cards-grid">${sorted.map(ideaCard).join('')}</div>`;
+}
+
+function ideaCard(idea){
+  const score = idea.analysis?.viabilityScore;
+  let badgeClass = 'score-none', badgeText = 'Not analyzed';
+  if(score){
+    badgeText = `Score: ${score}/10`;
+    badgeClass = score>=7?'score-high':score>=5?'score-mid':'score-low';
+  }
+  const prob = DB.getProblems().find(p=>p.id===idea.problemId);
+  return `<div class="idea-card" onclick="openIdea('${idea.id}')">
+    <div class="idea-card-tag">${prob?escHtml(prob.title):'Business Idea'}</div>
+    <div class="idea-card-title">${escHtml(idea.name)}</div>
+    <div class="idea-card-desc">${escHtml(idea.description)}</div>
+    <div class="idea-card-meta">
+      <span class="idea-card-date">${fmt(idea.createdAt)}</span>
+      <span class="score-badge ${badgeClass}">${badgeText}</span>
+    </div>
+  </div>`;
+}
+
+// ─── PROBLEMS LIST ────────────────────────────────────────────────────────────
+function renderProblems(){
+  const problems = DB.getProblems();
+  const ideas = DB.getIdeas();
+  const container = document.getElementById('problems-list');
+  if(problems.length===0){
+    container.innerHTML = `<div class="empty-state"><p>No problems logged yet.</p><button class="btn btn-lime" onclick="showView('new-problem')">Log Your First Problem</button></div>`;
+    return;
+  }
+  const sorted = [...problems].sort((a,b)=>b.createdAt-a.createdAt);
+  container.innerHTML = sorted.map(p=>{
+    const count = ideas.filter(i=>i.problemId===p.id).length;
+    const ctxMap = {personal:'ctx-personal',business:'ctx-business',both:'ctx-both'};
+    const tags = p.tags&&p.tags.length ? `<div class="tag-row">${p.tags.map(t=>`<span class="tag-pill">${escHtml(t)}</span>`).join('')}</div>` : '';
+    return `<div class="problem-card">
+      <div class="problem-card-header">
+        <div>
+          <span class="problem-context ${ctxMap[p.context]||'ctx-personal'}">${p.context||'personal'}</span>
+          <div class="problem-card-title">${escHtml(p.title)}</div>
+        </div>
+        <div style="display:flex;gap:6px;flex-shrink:0">
+          <button class="btn btn-lime btn-sm" onclick="generateForProblem('${p.id}')">Generate Ideas</button>
+          <button class="btn btn-ghost btn-sm" onclick="deleteProblem('${p.id}')">Delete</button>
+        </div>
+      </div>
+      ${tags}
+      <div class="problem-card-desc">${escHtml(p.description)}</div>
+      <div class="problem-card-footer">
+        <span class="idea-count">${count} idea${count!==1?'s':''} generated</span>
+        <span style="color:var(--muted);font-size:12px">${fmt(p.createdAt)}</span>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ─── NEW PROBLEM FORM ─────────────────────────────────────────────────────────
+function initNewProblem(){
+  document.getElementById('prob-title').value='';
+  document.getElementById('prob-desc').value='';
+  document.getElementById('prob-context').value='personal';
+  document.getElementById('prob-industry').value='';
+  document.getElementById('prob-tags').value='';
+  checkApiWarn('api-warn-problem');
+}
+
+function collectProblemForm(){
+  const title = document.getElementById('prob-title').value.trim();
+  const desc = document.getElementById('prob-desc').value.trim();
+  if(!title||!desc){toast('Please fill in the title and description.','error');return null;}
+  return {
+    id:uid(), title, description:desc,
+    context:document.getElementById('prob-context').value,
+    industry:document.getElementById('prob-industry').value.trim(),
+    tags:document.getElementById('prob-tags').value.split(',').map(t=>t.trim()).filter(Boolean),
+    createdAt:Date.now(), ideas:[]
+  };
+}
+
+function saveProblemOnly(){
+  const p = collectProblemForm();
+  if(!p) return;
+  const problems = DB.getProblems();
+  problems.push(p);
+  DB.saveProblems(problems);
+  toast('Problem saved!','success');
+  showView('problems');
+}
+
+function saveAndGenerate(){
+  const p = collectProblemForm();
+  if(!p) return;
+  const problems = DB.getProblems();
+  problems.push(p);
+  DB.saveProblems(problems);
+  generateForProblem(p.id);
+}
+
+// ─── IDEA DETAIL ──────────────────────────────────────────────────────────────
+function openIdea(id){
+  const idea = DB.getIdeas().find(i=>i.id===id);
+  if(!idea) return;
+  showView('idea-detail');
+  renderIdeaDetail(idea);
+}
+
+function renderIdeaDetail(idea){
+  const prob = DB.getProblems().find(p=>p.id===idea.problemId);
+  const an = idea.analysis;
+  const score = an?.viabilityScore;
+  let scoreClass = 'score-green', scoreLabel = 'Strong';
+  if(score<7&&score>=5){scoreClass='score-yellow';scoreLabel='Moderate';}
+  else if(score<5){scoreClass='score-red';scoreLabel='Challenging';}
+  const scoreHTML = score ? `<div class="score-ring">
+    <div class="score-circle ${scoreClass}">
+      <span class="score-num">${score}</span>
+      <span class="score-max">/10</span>
+    </div>
+    <div><div style="font-size:15px;font-weight:700;color:var(--near-black)">${scoreLabel} Viability</div>
+    <div style="font-size:13px;color:var(--muted)">Overall business potential</div></div>
+  </div>` : '';
+
+  const analysisSection = an ? buildAnalysisHTML(an, idea.id) : `
+    <div class="analysis-card" style="grid-column:1/-1">
+      <div style="text-align:center;padding:20px">
+        <p style="color:var(--muted);font-size:14px;margin-bottom:16px">No analysis yet. Run a full AI analysis to get ICP, competitors, GTM strategy, and more.</p>
+        <button class="btn btn-primary" onclick="runAnalysis('${idea.id}')">Run Full Analysis</button>
+      </div>
+    </div>`;
+
+  document.getElementById('idea-detail-content').innerHTML = `
+    <div class="detail-hero">
+      <div class="detail-tag">${prob?escHtml(prob.title):'Business Idea'}</div>
+      <div class="detail-title">${escHtml(idea.name)}</div>
+      <div class="detail-desc">${escHtml(idea.description)}</div>
+      <div class="detail-meta">
+        <span class="detail-meta-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>${fmt(idea.createdAt)}</span>
+        ${an?`<span class="detail-meta-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>Analyzed</span>`:''}
+      </div>
+    </div>
+    <div class="tabs">
+      <button class="tab-btn active" onclick="switchTab(this,'tab-analysis')">Analysis</button>
+      <button class="tab-btn" onclick="switchTab(this,'tab-notes')">My Notes</button>
+      <button class="tab-btn" onclick="switchTab(this,'tab-problem')">Source Problem</button>
+    </div>
+    <div class="tab-panel active" id="tab-analysis">
+      ${scoreHTML}
+      <div class="analysis-grid">${analysisSection}</div>
+      ${an?`<div style="display:flex;gap:10px;margin-top:8px"><button class="btn btn-ghost btn-sm" onclick="runAnalysis('${idea.id}')">Re-run Analysis</button><button class="btn btn-danger btn-sm" onclick="deleteIdea('${idea.id}')">Delete Idea</button></div>`:`<button class="btn btn-danger btn-sm" onclick="deleteIdea('${idea.id}')">Delete Idea</button>`}
+    </div>
+    <div class="tab-panel" id="tab-notes">
+      <div class="notes-area">
+        <h3 style="font-family:'Montserrat',sans-serif;font-size:15px;font-weight:800;margin-bottom:12px">My Notes &amp; Thoughts</h3>
+        <textarea id="idea-notes-input" placeholder="Write your own thoughts, next steps, validations ideas, people to talk to...">${escHtml(idea.notes||'')}</textarea>
+        <div style="margin-top:10px"><button class="btn btn-primary btn-sm" onclick="saveNotes('${idea.id}')">Save Notes</button></div>
+      </div>
+    </div>
+    <div class="tab-panel" id="tab-problem">
+      ${prob ? `<div class="form-card">
+        <div style="margin-bottom:6px"><span class="problem-context ctx-${prob.context||'personal'}">${prob.context||'personal'}</span></div>
+        <h3 style="font-family:'Montserrat',sans-serif;font-size:17px;font-weight:900;margin-bottom:8px">${escHtml(prob.title)}</h3>
+        <p style="font-size:14px;color:var(--muted);line-height:1.6">${escHtml(prob.description)}</p>
+        ${prob.tags&&prob.tags.length?`<div class="tag-row" style="margin-top:12px">${prob.tags.map(t=>`<span class="tag-pill">${escHtml(t)}</span>`).join('')}</div>`:''}
+      </div>` : '<p style="color:var(--muted)">Source problem not found.</p>'}
+    </div>`;
+}
+
+function buildAnalysisHTML(an, ideaId){
+  const compHTML = an.competitors&&an.competitors.length ? an.competitors.map(c=>`
+    <div class="competitor-item">
+      <div class="competitor-name">${escHtml(c.name)}</div>
+      <div class="competitor-desc">${escHtml(c.description)}</div>
+      ${c.differentiator?`<div class="competitor-edge">Your edge: ${escHtml(c.differentiator)}</div>`:''}
+    </div>`).join('') : '<p style="color:var(--muted);font-size:14px">No competitors identified.</p>';
+
+  const icpHTML = an.icp ? `
+    <div class="icp-grid">
+      ${an.icp.description?`<div class="icp-block" style="grid-column:1/-1"><div class="icp-block-title">Who They Are</div><p>${escHtml(an.icp.description)}</p></div>`:''}
+      ${an.icp.demographics?`<div class="icp-block"><div class="icp-block-title">Demographics</div><p>${escHtml(an.icp.demographics)}</p></div>`:''}
+      ${an.icp.psychographics?`<div class="icp-block"><div class="icp-block-title">Psychographics</div><p>${escHtml(an.icp.psychographics)}</p></div>`:''}
+      ${an.icp.painPoints?`<div class="icp-block" style="grid-column:1/-1"><div class="icp-block-title">Pain Points</div><p>${escHtml(an.icp.painPoints)}</p></div>`:''}
+    </div>` : '<p style="color:var(--muted);font-size:14px">ICP not available.</p>';
+
+  const risksHTML = an.keyRisks&&an.keyRisks.length ? `<ul>${an.keyRisks.map(r=>`<li>${escHtml(r)}</li>`).join('')}</ul>` : '';
+  const advHTML = an.keyAdvantages&&an.keyAdvantages.length ? `<ul>${an.keyAdvantages.map(a=>`<li>${escHtml(a)}</li>`).join('')}</ul>` : '';
+
+  return `
+    <div class="analysis-card">
+      <div class="analysis-card-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>Ideal Customer Profile</div>
+      ${icpHTML}
+    </div>
+    <div class="analysis-card">
+      <div class="analysis-card-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>Revenue Model</div>
+      <p>${escHtml(an.revenueModel||'Not specified.')}</p>
+      ${an.marketSize?`<div style="margin-top:12px;padding-top:12px;border-top:1px solid var(--border)"><div style="font-size:12px;font-weight:700;color:var(--forest);text-transform:uppercase;margin-bottom:4px">Market Size</div><p>${escHtml(an.marketSize)}</p></div>`:''}
+      ${an.timeToRevenue?`<div style="margin-top:12px;padding-top:12px;border-top:1px solid var(--border)"><div style="font-size:12px;font-weight:700;color:var(--forest);text-transform:uppercase;margin-bottom:4px">Time to First Revenue</div><p>${escHtml(an.timeToRevenue)}</p></div>`:''}
+    </div>
+    <div class="analysis-card">
+      <div class="analysis-card-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>Go-to-Market Strategy</div>
+      ${an.gtm?`<p>${escHtml(an.gtm.strategy||'')}</p>
+      ${an.gtm.channels?`<div style="margin-top:12px;padding-top:12px;border-top:1px solid var(--border)"><div style="font-size:12px;font-weight:700;color:var(--forest);text-transform:uppercase;margin-bottom:4px">Sales Channels</div><p>${escHtml(an.gtm.channels)}</p></div>`:''}
+      ${an.gtm.pricing?`<div style="margin-top:12px;padding-top:12px;border-top:1px solid var(--border)"><div style="font-size:12px;font-weight:700;color:var(--forest);text-transform:uppercase;margin-bottom:4px">Pricing Strategy</div><p>${escHtml(an.gtm.pricing)}</p></div>`:''}
+      ${an.gtm.salesProcess?`<div style="margin-top:12px;padding-top:12px;border-top:1px solid var(--border)"><div style="font-size:12px;font-weight:700;color:var(--forest);text-transform:uppercase;margin-bottom:4px">Sales Process</div><p>${escHtml(an.gtm.salesProcess)}</p></div>`:''}
+      ` : '<p style="color:var(--muted);font-size:14px">GTM strategy not available.</p>'}
+    </div>
+    <div class="analysis-card">
+      <div class="analysis-card-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="22" y1="12" x2="18" y2="12"/><line x1="6" y1="12" x2="2" y2="12"/><line x1="12" y1="6" x2="12" y2="2"/><line x1="12" y1="22" x2="12" y2="18"/></svg>Competitors</div>
+      ${compHTML}
+    </div>
+    ${advHTML?`<div class="analysis-card"><div class="analysis-card-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>Key Advantages</div>${advHTML}</div>`:''}
+    ${risksHTML?`<div class="analysis-card"><div class="analysis-card-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>Key Risks</div>${risksHTML}</div>`:''}
+    ${an.viabilityExplanation?`<div class="analysis-card" style="grid-column:1/-1"><div class="analysis-card-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>Viability Assessment</div><p>${escHtml(an.viabilityExplanation)}</p></div>`:''}`;
+}
+
+function switchTab(btn, panelId){
+  btn.closest('.tabs').querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  btn.closest('.view').querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));
+  document.getElementById(panelId).classList.add('active');
+}
+
+function saveNotes(id){
+  const ideas = DB.getIdeas();
+  const idea = ideas.find(i=>i.id===id);
+  if(!idea) return;
+  idea.notes = document.getElementById('idea-notes-input').value;
+  DB.saveIdeas(ideas);
+  toast('Notes saved!','success');
+}
+
+function deleteIdea(id){
+  if(!confirm('Delete this idea? This cannot be undone.')) return;
+  DB.saveIdeas(DB.getIdeas().filter(i=>i.id!==id));
+  toast('Idea deleted.','success');
+  showView('ideas');
+}
+
+function deleteProblem(id){
+  if(!confirm('Delete this problem and all its ideas?')) return;
+  DB.saveProblems(DB.getProblems().filter(p=>p.id!==id));
+  DB.saveIdeas(DB.getIdeas().filter(i=>i.problemId!==id));
+  toast('Problem deleted.','success');
+  renderProblems();
+}
+
+// ─── AI INTEGRATION ───────────────────────────────────────────────────────────
+let _pendingProblemId = null;
+let _selectedGenIdea = null;
+
+function checkApiWarn(containerId){
+  const key = DB.getApiKey();
+  const el = document.getElementById(containerId);
+  if(!el) return;
+  if(!key){
+    el.innerHTML = `<div class="api-warning"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg><p>No API key set. AI features won't work. <a onclick="openSettings()">Add your Anthropic API key</a> to enable idea generation and analysis.</p></div>`;
+  } else { el.innerHTML=''; }
+}
+
+async function callClaude(messages, systemPrompt){
+  const key = DB.getApiKey();
+  if(!key) throw new Error('No API key configured. Please add your Anthropic API key in Settings.');
+  const resp = await fetch('https://api.anthropic.com/v1/messages',{
+    method:'POST',
+    headers:{
+      'Content-Type':'application/json',
+      'x-api-key':key,
+      'anthropic-version':'2023-06-01',
+      'anthropic-dangerous-direct-browser-calls':'true'
+    },
+    body:JSON.stringify({
+      model:'claude-sonnet-4-6',
+      max_tokens:4096,
+      system: systemPrompt,
+      messages
+    })
+  });
+  if(!resp.ok){
+    const err = await resp.json().catch(()=>({error:{message:'Unknown error'}}));
+    throw new Error(err.error?.message||'API request failed');
+  }
+  const data = await resp.json();
+  return data.content[0].text;
+}
+
+async function generateForProblem(probId){
+  const prob = DB.getProblems().find(p=>p.id===probId);
+  if(!prob) return;
+  _pendingProblemId = probId;
+  _selectedGenIdea = null;
+  document.getElementById('gen-modal-title').textContent = 'Generating Ideas...';
+  document.getElementById('gen-modal-sub').textContent = 'Claude is analyzing your problem and brainstorming business opportunities.';
+  document.getElementById('gen-modal-body').innerHTML = `<div class="generating-container"><div class="spinner"></div><div class="generating-label">Analyzing problem and generating ideas...</div></div>`;
+  document.getElementById('gen-modal-actions').style.display='none';
+  openModal('modal-generate');
+  try {
+    const system = `You are an expert business strategist and entrepreneur. Generate exactly 5 distinct business ideas from the given problem. Return ONLY valid JSON — no markdown, no explanation.`;
+    const prompt = `Problem: "${prob.title}"\nDescription: "${prob.description}"\nContext: ${prob.context}${prob.industry?' | Industry: '+prob.industry:''}\n\nReturn JSON array of 5 ideas:\n[{"name":"...","description":"...","type":"B2B|B2C|B2B2C|Marketplace|SaaS|Service|Product"}]`;
+    const raw = await callClaude([{role:'user',content:prompt}], system);
+    const ideas = JSON.parse(raw.replace(/```json|```/g,'').trim());
+    document.getElementById('gen-modal-title').textContent = 'Choose an Idea';
+    document.getElementById('gen-modal-sub').textContent = 'Select one to save to your idea vault.';
+    document.getElementById('gen-modal-body').innerHTML = ideas.map((idea,i)=>`
+      <div class="gen-idea" onclick="selectGenIdea(this,${i})" data-idx="${i}" data-idea='${JSON.stringify(idea).replace(/'/g,"&#39;")}'>
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px">
+          <div class="gen-idea-name">${escHtml(idea.name)}</div>
+          <span class="idea-card-tag" style="margin:0">${escHtml(idea.type||'Idea')}</span>
+        </div>
+        <div class="gen-idea-desc">${escHtml(idea.description)}</div>
+      </div>`).join('');
+    document.getElementById('gen-modal-actions').style.display='flex';
+  } catch(e){
+    document.getElementById('gen-modal-body').innerHTML = `<div style="background:#FEE2E2;border-radius:8px;padding:16px;color:#B91C1C;font-size:14px"><strong>Error:</strong> ${escHtml(e.message)}</div>`;
+    document.getElementById('gen-modal-actions').style.display='none';
+  }
+}
+
+function selectGenIdea(el, idx){
+  document.querySelectorAll('.gen-idea').forEach(e=>e.classList.remove('selected'));
+  el.classList.add('selected');
+  _selectedGenIdea = JSON.parse(el.dataset.idea);
+}
+
+function saveSelectedIdea(){
+  if(!_selectedGenIdea){toast('Please select an idea first.','error');return;}
+  const idea = {
+    id:uid(), problemId:_pendingProblemId,
+    name:_selectedGenIdea.name, description:_selectedGenIdea.description,
+    type:_selectedGenIdea.type, createdAt:Date.now(), notes:'', analysis:null
+  };
+  const ideas = DB.getIdeas();
+  ideas.push(idea);
+  DB.saveIdeas(ideas);
+  closeModal('modal-generate');
+  toast('Idea saved to your vault!','success');
+  openIdea(idea.id);
+}
+
+async function runAnalysis(ideaId){
+  const ideas = DB.getIdeas();
+  const idea = ideas.find(i=>i.id===ideaId);
+  if(!idea) return;
+  const prob = DB.getProblems().find(p=>p.id===idea.problemId);
+  const labels = [
+    'Identifying your ideal customers...',
+    'Mapping competitive landscape...',
+    'Building go-to-market strategy...',
+    'Calculating market size...',
+    'Assessing viability...'
+  ];
+  let li = 0;
+  openModal('modal-analyze');
+  const labelEl = document.getElementById('analyze-label');
+  const interval = setInterval(()=>{labelEl.textContent=labels[li++%labels.length];},2200);
+  try {
+    const system = `You are a senior business analyst and venture strategist. Produce a rigorous, honest business analysis. Return ONLY valid JSON — no markdown, no explanation outside JSON.`;
+    const prompt = `Analyze this business idea:\nName: "${idea.name}"\nDescription: "${idea.description}"\nSource Problem: "${prob?.description||'N/A'}"\n\nReturn this exact JSON structure:\n{\n  "viabilityScore": <number 1-10>,\n  "viabilityExplanation": "<2-3 sentence honest assessment>",\n  "icp": {\n    "description": "<who they are>",\n    "demographics": "<age, role, company size, etc>",\n    "psychographics": "<values, behaviors, motivations>",\n    "painPoints": "<specific problems they face>"\n  },\n  "gtm": {\n    "strategy": "<overall go-to-market approach>",\n    "channels": "<specific sales/marketing channels>",\n    "pricing": "<pricing model and range>",\n    "salesProcess": "<how you sell, sales cycle>"\n  },\n  "competitors": [\n    {"name":"<company>","description":"<what they do>","differentiator":"<your edge over them>"}\n  ],\n  "revenueModel": "<how the business makes money>",\n  "marketSize": "<TAM/SAM/SOM estimate>",\n  "timeToRevenue": "<realistic estimate to first $>",\n  "keyAdvantages": ["<advantage 1>","<advantage 2>","<advantage 3>"],\n  "keyRisks": ["<risk 1>","<risk 2>","<risk 3>"]\n}`;
+    const raw = await callClaude([{role:'user',content:prompt}],system);
+    const analysis = JSON.parse(raw.replace(/```json|```/g,'').trim());
+    idea.analysis = analysis;
+    DB.saveIdeas(ideas);
+    clearInterval(interval);
+    closeModal('modal-analyze');
+    toast('Analysis complete!','success');
+    renderIdeaDetail(idea);
+  } catch(e){
+    clearInterval(interval);
+    closeModal('modal-analyze');
+    toast('Analysis failed: '+e.message,'error');
+  }
+}
+
+// ─── SETTINGS ─────────────────────────────────────────────────────────────────
+function openSettings(){
+  document.getElementById('api-key-input').value=DB.getApiKey();
+  openModal('modal-settings');
+}
+function saveApiKey(){
+  const key = document.getElementById('api-key-input').value.trim();
+  DB.saveApiKey(key);
+  updateApiStatus();
+  closeModal('modal-settings');
+  toast(key?'API key saved!':'API key removed.','success');
+}
+function updateApiStatus(){
+  const dot = document.getElementById('api-status-dot');
+  if(dot) dot.className = 'api-status'+(DB.getApiKey()?' connected':'');
+}
+
+// ─── MODALS ───────────────────────────────────────────────────────────────────
+function openModal(id){document.getElementById(id).classList.add('open')}
+function closeModal(id){document.getElementById(id).classList.remove('open')}
+document.querySelectorAll('.modal-overlay').forEach(m=>{
+  m.addEventListener('click',e=>{if(e.target===m)closeModal(m.id)});
+});
+
+// ─── TOAST ────────────────────────────────────────────────────────────────────
+function toast(msg, type='info'){
+  const el = document.createElement('div');
+  el.className = `toast ${type}`;
+  el.textContent = msg;
+  document.getElementById('toast-container').appendChild(el);
+  setTimeout(()=>el.remove(),3000);
+}
+
+// ─── UTILS ───────────────────────────────────────────────────────────────────
+function escHtml(s){
+  if(!s) return '';
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+
+// ─── RESPONSIVE ──────────────────────────────────────────────────────────────
+function checkMobile(){
+  const toggle = document.getElementById('menu-toggle');
+  if(window.innerWidth<=768){toggle.style.display='block';}
+  else{toggle.style.display='none';document.getElementById('sidebar').classList.remove('open');}
+}
+window.addEventListener('resize',checkMobile);
+checkMobile();
+
+// ─── INIT ─────────────────────────────────────────────────────────────────────
+updateApiStatus();
+renderDashboard();
+</script>
+</body>
+</html>
